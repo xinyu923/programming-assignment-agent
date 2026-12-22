@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+.env/
+
+# IDE
+.vscode/
+
+# Secrets
+.env
+.env.*
+
+# Experiment outputs
+results/raw_logs/*
+results/processed/*
+results/figures/*
+
+# Temporary files
+*.log
