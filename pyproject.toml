@@ -8,7 +8,10 @@ name = "programming-assignment-agent"
 version = "0.1.0"
 description = "An intelligent tutoring and evaluation agent for Python programming assignments"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "openai",
+    "python-dotenv",
+]
 
 [project.optional-dependencies]
 dev = [

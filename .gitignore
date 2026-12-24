@@ -25,3 +25,6 @@ results/figures/*
 
 # Temporary files
 *.log
+
+#docs
+docs/
