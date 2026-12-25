@@ -6,6 +6,7 @@ import uuid
 
 from pathlib import Path
 
+SANDBOX_IMAGE = "python:3.11-slim"
 
 def execute_python(
     code: str,
@@ -35,6 +36,7 @@ def execute_python(
         command = [
             "docker", "run",
             "--rm",
+            "--pull=never",
             "--name", container_name,
 
             # 隔离网络
@@ -42,6 +44,7 @@ def execute_python(
 
             # 资源限制
             "--memory=256m",
+            "--memory-swap=256m",
             "--cpus=1",
             "--pids-limit=64",
 
@@ -63,7 +66,7 @@ def execute_python(
             # 指定运行环境
             "--env", "PYTHONDONTWRITEBYTECODE=1",
 
-            "python:3.11-slim",
+            SANDBOX_IMAGE,
             "python", "-I", "-B", "/workspace/solution.py",
         ]
 
@@ -82,11 +85,15 @@ def execute_python(
 
             elapsed = time.perf_counter() - start_time
 
+            if result.returncode == 0:
+                status = "success"
+            elif result.returncode in (125, 126, 127):
+                status = "infrastructure_error"
+            else:
+                status = "runtime_error"
+
             return {
-                "status": (
-                    "success" if result.returncode == 0
-                    else "runtime_error"
-                ),
+                "status": status,
                 "returncode": result.returncode,
                 "stdout": result.stdout,
                 "stderr": result.stderr,
@@ -94,12 +101,26 @@ def execute_python(
             }
 
         except subprocess.TimeoutExpired:
-            # 超时后主动清理容器
-            subprocess.run(
-                ["docker", "rm", "-f", container_name],
-                capture_output=True,
-                text=True,
-            )
+            # 超时:尝试清理容器，清理命令本身设置 10s 有界等待
+            try:
+                cleanup = subprocess.run(
+                    ["docker", "rm", "-f", container_name],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+            
+            except subprocess.TimeoutExpired:
+                # 清理命令也超时
+                return {
+                    "status": "infrastructure_error",
+                    "returncode": None,
+                    "stdout": "",
+                    "stderr": "Container cleanup timed out.",
+                    "execution_time": time.perf_counter() - start_time,
+                }
+            
 
             elapsed = time.perf_counter() - start_time
 
