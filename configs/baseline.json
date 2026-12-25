@@ -1,0 +1,14 @@
+{
+  "experiment_stage": "engineering_smoke_test",
+  "condition": "no_feedback",
+  "model": "deepseek-flash",
+  "base_url": "https://api.deepseek.com",
+  "temperature": 0.0,
+  "max_output_tokens": 1024,
+  "reasoning_effort": "none",
+  "api_timeout_seconds": 60,
+  "api_max_retries": 0,
+  "sandbox_image": "python:3.11-slim",
+  "timeout_seconds": 10,
+  "max_output_bytes": 65536
+}

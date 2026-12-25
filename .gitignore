@@ -6,7 +6,7 @@ __pycache__/
 build/
 dist/
 
-#Virtual Environments
+# Environments
 .venv/
 venv/
 .env/
@@ -14,20 +14,21 @@ venv/
 # IDE
 .vscode/
 
-#API Secrets
+# API secrets
 .env
 .env.*
 !.env.example
 
-# Experiment outputs
-results/raw_logs/*
-results/processed/*
-results/figures/*
-results/smoke_tests/*
+# Experiment outputs (back up raw logs separately)
+results/raw_logs/
+results/processed/
+results/figures/
+results/smoke_tests/
 
 # Temporary files
 *.log
-
+# Keep research protocols in Git; ignore private notes here if necessary.
+docs/1.md
 #
 Baseline_V2_逐文件集成包/
 

@@ -1,108 +1,40 @@
 
+"""Run one JSON task using an explicit config and a linked manifest."""
+import argparse
+from pathlib import Path
+
 from tutor_agent.baseline import run_baseline
+from tutor_agent.config import PROJECT_ROOT, load_config
+from tutor_agent.manifest import create_manifest
+from tutor_agent.schemas import load_task
 
 
-# ==========================================
-# 1. 定义一道 Python 编程题
-# ==========================================
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--task", type=Path, default=PROJECT_ROOT / "data/dev/smoke_task.json")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/baseline.json")
+    args = parser.parse_args()
 
-task = {
-    "task_id": "smoke_even_sum_001",
+    config = load_config(args.config)
+    task = load_task(args.task)
+    if config["experiment_stage"] == "formal":
+        raise ValueError("单题入口仅用于开发；正式批量入口待数据集冻结后实现")
+    manifest, path = create_manifest(config, args.task, args.config)
+    print("运行清单:", path)
+    result = run_baseline(task, config, manifest=manifest)
+    record = result["record"]
+    print("\n===== Baseline V2 =====")
+    print("任务:", record["task_id"], "流程:", record["pipeline_status"])
+    print("评测有效:", record["valid_evaluation"], "状态:", record["test_status"])
+    for item in record["test_details"]:
+        print(item["test_id"], item["status"], item["actual"], item["expected"])
+    print("测试通过数:", record["passed_tests"], "/", record["total_tests"])
+    print("通过率:", record["pass_rate"], "pass_at_1:", record["pass_at_1"])
+    print("Token:", record["input_tokens"], record["output_tokens"])
+    print("端到端耗时:", record["end_to_end_time"])
+    print("日志:", result["log_path"])
+    return 0 if record["valid_evaluation"] else 1
 
-    "title": "计算整数列表中所有偶数的和",
-
-    "description": (
-        "给定一个整数列表，返回其中所有偶数的总和。"
-    ),
-
-    "function_name": "sum_even_numbers",
-
-    "function_signature": (
-        "def sum_even_numbers(numbers: list[int]) -> int:"
-    ),
-
-    "requirements": [
-        "只计算偶数。",
-        "负偶数也需要计算。",
-        "0 视为偶数。",
-        "如果列表为空，返回 0。",
-        "函数名称和参数必须与题目要求一致。",
-    ],
-
-    # 测试用例由评测模块使用，不会发送给模型
-    "test_cases": [
-        {
-            "test_id": "T1",
-            "args": [[1, 2, 3, 4]],
-            "expected": 6,
-        },
-        {
-            "test_id": "T2",
-            "args": [[-2, -3, 4]],
-            "expected": 2,
-        },
-        {
-            "test_id": "T3",
-            "args": [[0, 1, 2]],
-            "expected": 2,
-        },
-        {
-            "test_id": "T4",
-            "args": [[]],
-            "expected": 0,
-        },
-        {
-            "test_id": "T5",
-            "args": [[1, 3, 5]],
-            "expected": 0,
-        },
-    ],
-}
-
-
-# ==========================================
-# 2. 运行单题无反馈 Baseline
-# ==========================================
 
 if __name__ == "__main__":
-
-    print("=" * 60)
-    print("开始运行单题无反馈 Baseline")
-    print("=" * 60)
-
-    result = run_baseline(task)
-
-    record = result["record"]
-
-    print("\n" + "=" * 60)
-    print("本次实验总结")
-    print("=" * 60)
-
-    print("题目编号:", record["task_id"])
-    print("实验条件:", record["condition"])
-    print("流程状态:", record["pipeline_status"])
-    print("执行状态:", record["execution_status"])
-    print("测试状态:", record["test_status"])
-
-    if record["pass_rate"] is not None:
-        print(
-            f"测试通过率：{record['pass_rate']:.2%}"
-        )
-
-    print(
-        "是否通过全部测试:",
-        record["passed_all_tests"],
-    )
-
-    print(
-        "端到端耗时:",
-        f"{record['end_to_end_time']:.3f} 秒",
-    )
-
-    print("实验日志:", result["log_path"])
-
-    print("=" * 60)
-
-    # 流程异常时返回非零退出码
-    if record["pipeline_status"] != "completed":
-        raise SystemExit(1)
+    raise SystemExit(main())
